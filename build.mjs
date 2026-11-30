@@ -44,6 +44,12 @@ export function organize(input){
  }).sort((a,b)=>a.end.localeCompare(b.end)||a.from.localeCompare(b.from)||a.id.localeCompare(b.id));
 }
 const rows=organize(JSON.parse((await load('activities.json')).replace(/^\uFEFF/,'')));
+const progressConfig=JSON.parse(await load('progress-config.json'));
+const payoutSeed=JSON.parse(await load('payout-rules.json'));
+const workdaySeed=JSON.parse(await load('work-calendar.json'));
+const {cloudConfig}=await import('./progress-store.mjs');cloudConfig(progressConfig);
+for(const [id,r] of Object.entries(payoutSeed))if(!Number.isInteger(r.days)||r.days<0||r.days>100||!['end','gift'].includes(r.kind)||!r.text)throw Error('发放规则无效：'+id);
+const seedJSON=v=>JSON.stringify(v).replaceAll('<','\\u003c');
 const safeJSON=JSON.stringify(rows).replaceAll('<','\\u003c');
 const title='理想社区积分任务汇总';
 const description='车主活动整理-非官方';
@@ -61,9 +67,10 @@ const layout=(await load('layout.html')).replace('__VISITOR_API_URL__',attr(visi
 function page(relative){
  const target=baseUrl?new URL(relative,baseUrl).href:null;
  const meta='<meta name="description" content="'+attr(description)+'"><meta property="og:type" content="website"><meta property="og:title" content="'+attr(title)+'"><meta property="og:description" content="'+attr(description)+'"><meta property="og:image" content="'+attr(cover)+'"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="600"><meta property="og:image:height" content="600"><meta property="og:image:alt" content="'+attr(title)+'">'+(target?'<meta property="og:url" content="'+attr(target)+'"><link rel="canonical" href="'+attr(target)+'">':'')+'<meta name="twitter:card" content="summary">';
- return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title>'+meta+'</head><body>'+layout+'<script>window.activitySeed='+safeJSON+';</script><script src="./client.js"></script></body></html>';
+ return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title>'+meta+'<link rel="stylesheet" href="./progress.css"></head><body>'+layout+'<script>window.activitySeed='+safeJSON+';window.payoutSeed='+seedJSON(payoutSeed)+';window.workdaySeed='+seedJSON(workdaySeed)+';window.progressConfig='+seedJSON(progressConfig)+';</script><script src="./client.js"></script><script type="module" src="./progress.js"></script></body></html>';
 }
 await mkdir(file('dist/'),{recursive:true});
 const image=await readFile(file('share-card.png'));
 await Promise.all([writeFile(file('dist/index.html'),page('')),writeFile(file('dist/share.html'),page('share.html')),writeFile(file('dist/client.js'),await load('client.js')),writeFile(file('dist/activities.json'),JSON.stringify(rows,null,2)+'\n'),writeFile(file('dist/share-card.png'),image),writeFile(file('dist/share-card-v2.png'),image),writeFile(file('dist/.nojekyll'),'')]);
+for(const name of ['progress-core.mjs','progress-store.mjs','progress.js','progress.css'])await writeFile(file('dist/'+name),await load(name));
 console.log('已校验并整理 '+rows.length+' 项活动。');

@@ -26,11 +26,12 @@ function details(r){
 }
 function render(){
  const importing=location.hash==='#/import',current=target(),rr=[...data].sort((a,b)=>(order==='cap'?(b.cap??0)-(a.cap??0):0)||date(a.end).localeCompare(date(b.end))||date(a.from).localeCompare(date(b.from)));
- const row=current?data.find(x=>x.id===current):rr[0]; root.dataset.reading=String(Boolean(current));q('.shell').hidden=importing;q('#lx-import').hidden=!importing;q('#lx-url-btn').hidden=importing;q('aside h2 small').textContent=data.length;
+ const row=current?data.find(x=>x.id===current):rr[0]; root.dataset.reading=String(Boolean(current));q('.shell').hidden=importing||location.hash==='#/my';q('#lx-import').hidden=!importing;q('#lx-url-btn').hidden=importing;q('aside h2 small').textContent=data.length;
  q('#lx-list').innerHTML=rr.map(r=>'<button class="activity" data-id="'+esc(r.id)+'" aria-pressed="'+String(r.id===row?.id)+'"><span>'+esc(r.name)+'</span><small>'+esc(order==='end'?date(r.end).slice(5):r.rewardDescription?'实物或电卡':r.cap==null?'待核对':r.cap+' 分')+'</small></button>').join('');
  q('#lx-feedback').textContent=message;q('#lx-feedback').hidden=!message;
  q('#lx-article').innerHTML=row?details(row):'<p>未找到这项活动。</p>';
  for(const b of root.querySelectorAll('[data-sort]'))b.setAttribute('aria-pressed',String(b.dataset.sort===order));
+ dispatchEvent(new Event('lx:render'));
 }
 root.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
