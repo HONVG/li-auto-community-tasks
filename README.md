@@ -17,6 +17,14 @@
 
 本地构建：使用 Node.js 24 运行 node build.mjs，直接打开 dist/index.html 可预览。
 
+## 小程序增量同步
+
+先获取远端最新标题，再一次读取小程序活动列表并归一化标题查重。已有标题立即跳过，只打开缺失活动的详情。复用已保存的原文，全部新增条目统一校验、提交、发布；保留所有旧记录原值，不枚举相邻文章编号。
+
+优先使用理想社区原公告。活动登记页公开展示完整规则时，也可将其作为真实来源：设置 `sourceKind: "registration"`，编号为 `form-` 加表单短码，`url` 必须为对应的 `https://lx.jinshuju.com/f/短码` 或 `https://lx.jsjform.com/f/短码`，页面标为“活动规则原页”。不为这类记录编造社区文章编号。
+
+万阅额外奖励用 `extra` 正整数列表、`extraRule` 完整条件和 `extraStackable` 明确是否可与参与奖叠加。最高奖励按可领取的最高参与档位加可叠加额外奖计算；不能叠加时取较高者。2026-11-30新增的“我的智能理想家”为四平台300积分加万阅额外500积分，最高800积分。
+
 ## 累计使用人数
 
 计数端使用 Cloudflare Workers 和 D1。创建 D1 数据库，将 visitor-counter/schema.sql 导入一次。部署 visitor-counter/worker.mjs，绑定 D1（变量名 VISITS），设置随机、稳定的 Secret VISITOR_HASH_SECRET，关闭 Worker 请求日志。更换 Secret 会使已有 IP 无法去重。

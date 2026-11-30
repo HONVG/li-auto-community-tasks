@@ -5,7 +5,7 @@ const safe=(s,allowed)=>{try{const u=new URL(s);return u.protocol==='https:'&&!u
 const a=(v,label,hosts)=>{const u=safe(v,hosts);return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':''};
 const date=s=>s.length===5?'2026-'+s.replace('/','-'):s;
 let order='end',message='';
-function target(){return location.hash.slice(1).match(/^\/activity\/(\d+)$/)?.[1]}
+function target(){return location.hash.slice(1).match(/^\/activity\/([A-Za-z0-9_-]+)$/)?.[1]}
 function go(path){if(location.hash!=='#'+path)history.pushState({},'','#'+path);render();if(path!=='/')window.scrollTo(0,0);}
 function details(r){
  const duration=r.rule??[r.ota&&'OTA '+r.ota,r.seconds&&'视频 ≥'+r.seconds+' 秒',r.graphics&&'图文 ≥'+r.graphics[0]+' 张＋'+r.graphics[1]+' 字',r.limited&&'仅限公告指定车辆，参加前请查看原公告'].filter(Boolean).join('；');
@@ -16,13 +16,13 @@ function details(r){
  const special={'2667039':'使用前登录车机高德账号，并开启理想同学的专家模式。','2656308':'理想社区话题入口显示「我的电池体验报告」；站外按规则使用「我的电池体检报告」。'}[r.id];
  const tiers=[r.one&&'单平台 '+r.one+' 积分',r.four&&'四平台 '+r.four+' 积分'].filter(Boolean).join('；');
  const rewardNote=r.stack?'三个赛道可分别参加并累加，同一赛道两个档位不相加。':'单平台和四平台为不同档位，不相加。';
- const extra=r.extra?.length?'<p class="points">万阅额外奖励：'+r.extra.map(n=>esc(n)+' 积分').join('、')+'（以原公告具体门槛为准）</p>':'';
+ const extra=r.extra?.length?'<p class="points">万阅额外奖励：'+r.extra.map(n=>esc(n)+' 积分').join('、')+'</p><p>'+esc(r.extraRule??'以原公告具体门槛为准')+'</p>':'';
  const reward=r.rewardDescription?'<p>'+esc(r.rewardDescription)+'</p>':'<p>'+esc(r.stack?'每个赛道：':'')+esc(tiers)+'</p><p>'+esc(rewardNote)+'</p>'+extra;
  const notes=(r.notes??[]).map(n=>'<li>'+esc(n)+'</li>').join('');
  return '<div class="summary"><div class="eyebrow hero-note">有奖话题 / 活动详情</div><h2>'+esc(r.name)+'</h2><span class="meta">活动时间 · '+esc(date(r.from))+' 至 '+esc(date(r.end))+'　·　</span>'+(r.cap?'<span class="points">最高 '+esc(r.cap)+' 积分</span>':r.rewardDescription?'<span class="points">实物或电卡奖励</span>':'')+'</div>'+
  '<section><h3>创作灵感</h3>'+ideas+'</section><section><h3>活动奖励</h3>'+reward+'</section>'+
  '<section><h3>活动要求</h3><p>'+esc(duration)+'</p><p><b>发布平台：</b>'+esc(platform)+'</p><p><b>关联话题：</b>'+esc(topics)+'</p>'+(special?'<p>'+esc(special)+'</p>':'')+(notes?'<ul>'+notes+'</ul>':'')+
- '</section><section><h3>登记与原公告</h3><p>'+[a(reg,'站外作品登记',['lx.jinshuju.com','lx.jsjform.com']),a(r.topic,'理想社区话题',['li.auto']),a(r.url??'https://www.lixiang.com/community/detail/article/'+r.id+'.html','理想社区原公告',['www.lixiang.com'])].filter(Boolean).join('　')+'</p></section>';
+ '</section><section><h3>'+(r.sourceKind==='registration'?'登记与活动规则':'登记与原公告')+'</h3><p>'+[a(reg,'站外作品登记',['lx.jinshuju.com','lx.jsjform.com']),a(r.topic,'理想社区话题',['li.auto']),a(r.url??'https://www.lixiang.com/community/detail/article/'+r.id+'.html',r.sourceKind==='registration'?'活动规则原页':'理想社区原公告',r.sourceKind==='registration'?['lx.jinshuju.com','lx.jsjform.com']:['www.lixiang.com'])].filter(Boolean).join('　')+'</p></section>';
 }
 function render(){
  const importing=location.hash==='#/import',current=target(),rr=[...data].sort((a,b)=>(order==='cap'?(b.cap??0)-(a.cap??0):0)||date(a.end).localeCompare(date(b.end))||date(a.from).localeCompare(date(b.from)));
