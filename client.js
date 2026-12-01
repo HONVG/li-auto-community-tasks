@@ -38,7 +38,7 @@ function render(){
  const rr=data.filter(r=>completed(r.id)===doneMode&&(doneMode||activityPhase(r,currentDay)!=='expired')).sort((a,b)=>order==='done'?compareCompleted(a,b,window.ownerProgressSeed.tasks):(order==='cap'?(b.cap??0)-(a.cap??0):0)||date(a.end).localeCompare(date(b.end))||(b.cap??0)-(a.cap??0)||date(a.from).localeCompare(date(b.from))||a.id.localeCompare(b.id));
  const row=current?data.find(x=>x.id===current):rr[0];
  root.dataset.reading=String(Boolean(current));q('.shell').hidden=importing||mine;q('#lx-import').hidden=!importing;q('#lx-url-btn').hidden=importing;q('#lx-navigation').hidden=importing;q('#lx-earned').hidden=false;
- q('#lx-list').innerHTML=rr.map(r=>'<button class="activity" data-id="'+esc(r.id)+'" aria-pressed="'+String(r.id===row?.id)+'"><span>'+esc(r.name)+'</span><small>'+esc(order==='end'?date(r.end).slice(5):r.rewardDescription?'实物或电卡':r.cap==null?'待核对':r.cap+' 分')+'</small></button>').join('');
+ q('#lx-list').innerHTML=rr.map(r=>'<button class="activity" data-id="'+esc(r.id)+'" aria-pressed="'+String(r.id===row?.id)+'"><span>'+esc(r.name)+'</span><small>'+esc(order==='end'?date(r.end).slice(5)+'（'+(r.rewardDescription?'实物或电卡':r.cap==null?'积分待核对':r.cap+'分')+'）':r.rewardDescription?'实物或电卡':r.cap==null?'待核对':r.cap+' 分')+'</small></button>').join('');
  const expired=data.filter(r=>!completed(r.id)&&activityPhase(r,currentDay)==='expired').sort((a,b)=>b.end.localeCompare(a.end)||(b.cap??0)-(a.cap??0));
  q('#lx-expired').hidden=doneMode||!expired.length;
  q('#lx-expired-count').textContent=expired.length;
