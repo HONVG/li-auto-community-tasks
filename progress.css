@@ -53,3 +53,5 @@
 
 #lx-side .expired-activities{margin-top:18px;padding-top:13px;border-top:1px solid var(--line)}#lx-side .expired-activities>summary{color:var(--muted);font-size:12px;cursor:pointer}#lx-side #lx-expired-list{display:grid;gap:4px;margin-top:8px}#lx-side .expired-activity{color:var(--muted)}
 #lx-side .activity-phase{display:inline-block;padding:3px 9px;border-radius:5px;font-size:12px;font-weight:600;margin:0 8px 7px 0}#lx-side .activity-phase.expired{background:light-dark(#f6ece7,#4b352c);color:light-dark(#98644c,#edc6b4)}#lx-side .activity-phase.upcoming{background:var(--bg);color:var(--muted)}
+
+#lx-side .task-registration h4{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--muted)}#lx-side .task-source-links{display:flex;flex-wrap:wrap;gap:7px}#lx-side .task-source-links a{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--active);font-size:12px;text-decoration:none}#lx-side .task-source-links a:hover{border-color:var(--active);text-decoration:underline}

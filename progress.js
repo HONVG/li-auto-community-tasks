@@ -1,14 +1,17 @@
-import {states,cleanTask,points,payout,totals,compareCompleted} from './progress-core.mjs';
+import {cleanTask,points,payout,totals,compareCompleted} from './progress-core.mjs';
 const root=document.getElementById('lx-side'),panel=document.getElementById('lx-personal'),rows=window.activitySeed,rules=window.payoutSeed,calendar=window.workdaySeed,progress=window.ownerProgressSeed;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function taskPoints(r){
  const t=cleanTask(progress.tasks[r.id],r);if(!['done','received'].includes(t.status))return '';
  return '<p class="task-points"><span>'+(t.status==='received'?'已到账积分':'预计积分')+'</span><strong>'+esc(t.status==='received'?t.receivedPoints??points(r,t):points(r,t))+'</strong><span>分</span></p>';
 }
-function taskDetails(r,includePoints=true){
- const t=cleanTask(progress.tasks[r.id],r),p=payout(r,t,rules,calendar),completed=['done','received'].includes(t.status);
- const tiers=t.tiers.map((k,i)=>k?(t.tiers.length>1?'赛道'+(i+1)+'：':'')+(k==='four'?'四平台':'单平台')+' · '+r[k]+'积分':'').filter(Boolean).join('；');
- return (includePoints?taskPoints(r):'')+'<div class="task-summary"><p><b>完成状态：</b>'+esc(states[t.status])+'</p>'+(completed&&tiers?'<p><b>参与档位：</b>'+esc(tiers)+'</p>':'')+(t.bonus?'<p>已计入符合条件的额外奖励</p>':'')+'<div class="task-deadline"><b>预计最晚发放：'+esc(p.label)+'</b>'+'</div></div>';
+function officialLink(value,label,hosts){
+ try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port||!hosts.includes(u.hostname))return '';return '<a href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>';}catch{return '';}
+}
+function taskDetails(r){
+ const t=cleanTask(progress.tasks[r.id],r),p=payout(r,t,rules,calendar);
+ const links=[officialLink(r.reg,'站外作品登记',['lx.jinshuju.com','lx.jsjform.com']),officialLink(r.topic,'理想社区话题',['li.auto']),officialLink(r.url,r.sourceKind==='registration'?'活动规则原页':'理想社区原公告',r.sourceKind==='registration'?['lx.jinshuju.com','lx.jsjform.com']:['www.lixiang.com'])].filter(Boolean).join('');
+ return '<div class="task-summary"><div class="task-registration"><h4>登记与原公告</h4><div class="task-source-links">'+links+'</div></div><div class="task-deadline"><b>预计最晚发放：'+esc(p.label)+'</b></div></div>';
 }
 function completionControl(r){
  const t=cleanTask(progress.tasks[r.id],r);
@@ -22,7 +25,7 @@ function render(){
  for(const button of root.querySelectorAll('button.activity[data-id]')){button.querySelector('.completion-badge')?.remove();const status=progress.tasks[button.dataset.id]?.status;if(['done','received'].includes(status)){const tag=document.createElement('small');tag.className='completion-badge';tag.textContent=status==='received'?'已到账':'已完成';button.querySelector('span')?.append(tag);}}
  const s=totals(rows,progress.tasks,rules,calendar),visible=rows.filter(r=>['done','received'].includes(progress.tasks[r.id]?.status)).sort((a,b)=>compareCompleted(a,b,progress.tasks));
  document.getElementById('lx-earned').innerHTML='<span>已完成任务积分</span><div class="earned-number"><strong>'+esc(s.pending+s.received)+'</strong><span>分</span></div>';
- panel.innerHTML='<div class="personal-task-list">'+visible.map(r=>'<section class="personal-task"><h3><a href="#/activity/'+esc(r.id)+'">'+esc(r.name)+'</a></h3>'+taskPoints(r)+'<p class="meta">活动截止 '+esc(r.end)+'</p>'+taskDetails(r,false)+'</section>').join('')+(visible.length?'':'<p>还没有已完成活动。</p>')+'</div>';
+ panel.innerHTML='<div class="personal-task-list">'+visible.map(r=>'<section class="personal-task"><h3><a href="#/activity/'+esc(r.id)+'">'+esc(r.name)+'</a></h3>'+taskPoints(r)+'<p class="meta">活动截止 '+esc(r.end)+'</p>'+taskDetails(r)+'</section>').join('')+(visible.length?'':'<p>还没有已完成活动。</p>')+'</div>';
  if(!mine){const id=location.hash.match(/^#\/activity\/([\w-]+)$/)?.[1]??root.querySelector('button.activity[aria-pressed="true"]')?.dataset.id,r=rows.find(x=>x.id===id);if(r)root.querySelector('#lx-article')?.insertAdjacentHTML('beforeend','<section class="personal-inline">'+completionControl(r)+'</section>');}
 }
 addEventListener('lx:render',render);render();
