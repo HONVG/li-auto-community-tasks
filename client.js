@@ -1,9 +1,13 @@
+import {SiteClock,activityPhase} from './activity-clock.mjs';
+import {compareCompleted} from './progress-core.mjs';
 (()=>{
+if(!location.hash||location.hash==='#')history.replaceState({},'','#/');
 const data=[...window.activitySeed],root=document.getElementById('lx-side'),q=s=>root.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const safe=(s,allowed)=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&allowed.includes(u.hostname)?u.href:''}catch{return ''}};
 const a=(v,label,hosts)=>{const u=safe(v,hosts);return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':''};
 const date=s=>s.length===5?'2026-'+s.replace('/','-'):s;
+const clock=new SiteClock();let currentDay=clock.today();root.dataset.today=currentDay;
 let order='end',message='';
 function target(){return location.hash.slice(1).match(/^\/activity\/([A-Za-z0-9_-]+)$/)?.[1]}
 function go(path){if(location.hash!=='#'+path)history.pushState({},'','#'+path);render();if(path!=='/')window.scrollTo(0,0);}
@@ -18,27 +22,38 @@ function details(r){
  const rewardNote=r.stack?'三个赛道可分别参加并累加，同一赛道两个档位不相加。':'单平台和四平台为不同档位，不相加。';
  const extra=r.extra?.length?'<p class="points">万阅额外奖励：'+r.extra.map(n=>esc(n)+' 积分').join('、')+'</p><p>'+esc(r.extraRule??'以原公告具体门槛为准')+'</p>':'';
  const reward=r.rewardDescription?'<p>'+esc(r.rewardDescription)+'</p>':'<p>'+esc(r.stack?'每个赛道：':'')+esc(tiers)+'</p><p>'+esc(rewardNote)+'</p>'+extra;
- const notes=(r.notes??[]).map(n=>'<li>'+esc(n)+'</li>').join('');
- return '<div class="summary"><div class="eyebrow hero-note">有奖话题 / 活动详情</div><h2>'+esc(r.name)+'</h2><span class="meta">活动时间 · '+esc(date(r.from))+' 至 '+esc(date(r.end))+'　·　</span>'+(r.cap?'<span class="points">最高 '+esc(r.cap)+' 积分</span>':r.rewardDescription?'<span class="points">实物或电卡奖励</span>':'')+'</div>'+
+ const phase=activityPhase(r,currentDay),phaseTag=phase==='expired'?'<span class="activity-phase expired">已截止</span>':phase==='upcoming'?'<span class="activity-phase upcoming">未开始</span>':'';
+ const notes=(r.notes??[]).filter(n=>r.id!=='2667039'||!['同一用户不可重复获奖','要求本人原创','请在不影响驾驶安全'].some(text=>n.includes(text))).map(n=>'<li>'+esc(n)+'</li>').join('');
+ return '<div class="summary"><div class="eyebrow hero-note">有奖话题 / 活动详情</div><h2>'+esc(r.name)+'</h2>'+phaseTag+'<span class="meta">活动时间 · '+esc(date(r.from))+' 至 '+esc(date(r.end))+'　·　</span>'+(r.cap?'<span class="points">最高 '+esc(r.cap)+' 积分</span>':r.rewardDescription?'<span class="points">实物或电卡奖励</span>':'')+'</div>'+
  '<section><h3>创作灵感</h3>'+ideas+'</section><section><h3>活动奖励</h3>'+reward+'</section>'+
  '<section><h3>活动要求</h3><p>'+esc(duration)+'</p><p><b>发布平台：</b>'+esc(platform)+'</p><p><b>关联话题：</b>'+esc(topics)+'</p>'+(special?'<p>'+esc(special)+'</p>':'')+(notes?'<ul>'+notes+'</ul>':'')+
  '</section><section><h3>'+(r.sourceKind==='registration'?'登记与活动规则':'登记与原公告')+'</h3><p>'+[a(reg,'站外作品登记',['lx.jinshuju.com','lx.jsjform.com']),a(r.topic,'理想社区话题',['li.auto']),a(r.url??'https://www.lixiang.com/community/detail/article/'+r.id+'.html',r.sourceKind==='registration'?'活动规则原页':'理想社区原公告',r.sourceKind==='registration'?['lx.jinshuju.com','lx.jsjform.com']:['www.lixiang.com'])].filter(Boolean).join('　')+'</p></section>';
 }
+const completed=id=>['done','received'].includes(window.ownerProgressSeed.tasks[id]?.status);
 function render(){
- const importing=location.hash==='#/import',current=target(),rr=[...data].sort((a,b)=>(order==='cap'?(b.cap??0)-(a.cap??0):0)||date(a.end).localeCompare(date(b.end))||date(a.from).localeCompare(date(b.from)));
- const row=current?data.find(x=>x.id===current):rr[0]; root.dataset.reading=String(Boolean(current));q('.shell').hidden=importing||location.hash==='#/my';q('#lx-import').hidden=!importing;q('#lx-url-btn').hidden=importing;q('aside h2 small').textContent=data.length;
+ const importing=location.hash==='#/import',mine=location.hash==='#/my',current=target();
+ if(mine)order='done';else if(location.hash==='#/highest')order='cap';else if(!current)order='end';
+ if(current&&completed(current))order='done';
+ const doneMode=order==='done';root.dataset.completed=String(doneMode);
+ const rr=data.filter(r=>completed(r.id)===doneMode&&(doneMode||activityPhase(r,currentDay)!=='expired')).sort((a,b)=>order==='done'?compareCompleted(a,b,window.ownerProgressSeed.tasks):(order==='cap'?(b.cap??0)-(a.cap??0):0)||date(a.end).localeCompare(date(b.end))||(b.cap??0)-(a.cap??0)||date(a.from).localeCompare(date(b.from))||a.id.localeCompare(b.id));
+ const row=current?data.find(x=>x.id===current):rr[0];
+ root.dataset.reading=String(Boolean(current));q('.shell').hidden=importing||mine;q('#lx-import').hidden=!importing;q('#lx-url-btn').hidden=importing;q('#lx-navigation').hidden=importing;q('#lx-earned').hidden=false;
  q('#lx-list').innerHTML=rr.map(r=>'<button class="activity" data-id="'+esc(r.id)+'" aria-pressed="'+String(r.id===row?.id)+'"><span>'+esc(r.name)+'</span><small>'+esc(order==='end'?date(r.end).slice(5):r.rewardDescription?'实物或电卡':r.cap==null?'待核对':r.cap+' 分')+'</small></button>').join('');
+ const expired=data.filter(r=>!completed(r.id)&&activityPhase(r,currentDay)==='expired').sort((a,b)=>b.end.localeCompare(a.end)||(b.cap??0)-(a.cap??0));
+ q('#lx-expired').hidden=doneMode||!expired.length;
+ q('#lx-expired-count').textContent=expired.length;
+ q('#lx-expired-list').innerHTML=expired.map(r=>'<button class="activity expired-activity" data-id="'+esc(r.id)+'"><span>'+esc(r.name)+'</span><small>'+esc(r.end.slice(5))+' · 已截止</small></button>').join('');
  q('#lx-feedback').textContent=message;q('#lx-feedback').hidden=!message;
- q('#lx-article').innerHTML=row?details(row):'<p>未找到这项活动。</p>';
+ q('#lx-article').innerHTML=row?details(row):current?'<p>未找到这项活动。</p>':'<p>暂无可参加的活动。</p>';
  for(const b of root.querySelectorAll('[data-sort]'))b.setAttribute('aria-pressed',String(b.dataset.sort===order));
  dispatchEvent(new Event('lx:render'));
 }
 root.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.sort){order=b.dataset.sort;render();}
+ if(b.dataset.sort){order=b.dataset.sort;message='';go(order==='done'?'/my':order==='cap'?'/highest':'/');}
  if(b.dataset.id){message='';go('/activity/'+b.dataset.id);}
  if(b.id==='lx-url-btn'){go('/import');q('#lx-input').focus();}
- if(b.id==='lx-cancel'||b.id==='lx-back'){message='';go('/');}
+ if(b.id==='lx-cancel'||b.id==='lx-back'){message='';go(order==='done'?'/my':order==='cap'?'/highest':'/');}
 });
 addEventListener('popstate',()=>{message='';render();});
 addEventListener('hashchange',render);
@@ -73,6 +88,15 @@ async function loadVisitorCount(){
   clearTimeout(timeout);
  }
 }
-render();
+function refreshClock(){
+ const day=clock.today();
+ if(day!==currentDay){currentDay=day;root.dataset.today=day;render();}
+}
+async function syncClock(){await clock.sync(new URL('./index.html',location.href).href);refreshClock();}
+addEventListener('online',()=>void syncClock());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshClock();void syncClock();}});
+setInterval(()=>{if(document.visibilityState==='visible')refreshClock();},30000);
+setInterval(()=>{if(document.visibilityState==='visible')void syncClock();},15*60*1000);
+render();void syncClock();
 void loadVisitorCount();
 })();

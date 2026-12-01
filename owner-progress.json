@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-01",
+  "tasks": {
+    "2655839": {
+      "status": "done",
+      "tiers": [
+        "four"
+      ]
+    },
+    "2657734": {
+      "status": "done",
+      "tiers": [
+        "four"
+      ]
+    },
+    "2663055": {
+      "status": "done",
+      "tiers": [
+        "four"
+      ]
+    },
+    "2665768": {
+      "status": "done",
+      "tiers": [
+        "four"
+      ]
+    },
+    "2666021": {
+      "status": "done",
+      "tiers": [
+        "four"
+      ]
+    },
+    "2666036": {
+      "status": "done",
+      "tiers": [
+        "four"
+      ]
+    },
+    "2676830": {
+      "status": "done",
+      "tiers": [
+        "four"
+      ]
+    },
+    "2667019": {
+      "status": "done",
+      "tiers": [
+        "four"
+      ]
+    },
+    "2680151": {
+      "status": "done",
+      "tiers": [
+        "four"
+      ]
+    },
+    "2667039": {
+      "status": "done",
+      "tiers": [
+        "four"
+      ]
+    },
+    "2684475": {
+      "status": "done",
+      "tiers": [
+        "four"
+      ]
+    }
+  },
+  "defaults": {
+    "tier": "four"
+  }
+}

@@ -32,6 +32,7 @@ jobs:
           PAGES_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           node test-progress.mjs
+          node test-clock.mjs
           node build.mjs
       - name: 打包发布文件
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

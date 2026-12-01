@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {SiteClock,chinaDate,activityPhase} from './activity-clock.mjs';
+const read=async name=>JSON.parse((await readFile(new URL(name,import.meta.url),'utf8')).replace(/^\uFEFF/,''));
+assert.equal(chinaDate(Date.parse('2026-11-30T15:59:59Z')),'2026-11-30');
+assert.equal(chinaDate(Date.parse('2026-11-30T16:00:00Z')),'2026-12-01');
+const event={from:'2026-11-15',end:'2026-11-30'};
+assert.equal(activityPhase(event,'2026-11-30'),'active');
+assert.equal(activityPhase(event,'2026-12-01'),'expired');
+assert.equal(activityPhase(event,'2026-11-14'),'upcoming');
+let tick=0,wall=Date.parse('2026-10-01T00:00:00Z'),request;
+const clock=new SiteClock({wall:()=>wall,tick:()=>tick,fetcher:async(url,options)=>{request={url,options};return {ok:true,headers:new Headers({Date:'Mon, 30 Nov 2026 15:59:00 GMT',Age:'60'})};}});
+assert.equal(clock.source,'device');assert.equal(clock.today(),'2026-10-01');
+assert.equal(await clock.sync('https://honvg.github.io/li-auto-community-tasks/index.html'),true);
+assert.equal(clock.today(),'2026-12-01');assert.equal(clock.source,'network');assert.equal(request.options.method,'HEAD');assert.equal(request.options.cache,'no-store');
+wall=0;tick=86400000;assert.equal(clock.today(),'2026-12-02'); // independent of a changed device clock
+clock.fetcher=async()=>{throw Error('offline')};assert.equal(await clock.sync('https://example.com/index.html'),false);assert.equal(clock.today(),'2026-12-02');
+const offline=new SiteClock({wall:()=>Date.parse('2026-11-30T16:00:00Z'),fetcher:async()=>{throw Error('offline')}});
+assert.equal(await offline.sync('https://example.com/index.html'),false);assert.equal(offline.source,'device');assert.equal(offline.today(),'2026-12-01');
+const noDate=new SiteClock({fetcher:async()=>({ok:true,headers:new Headers()})});assert.equal(await noDate.sync('https://example.com/index.html'),false);
+const rows=await read('activities.json'),progress=await read('owner-progress.json'),done=r=>['done','received'].includes(progress.tasks[r.id]?.status);
+const completed=rows.filter(done),expired=rows.filter(r=>!done(r)&&activityPhase(r,'2026-12-01')==='expired'),available=rows.filter(r=>!done(r)&&activityPhase(r,'2026-12-01')!=='expired');
+assert.equal(completed.length+expired.length+available.length,rows.length);
+assert.equal(new Set([...completed,...expired,...available].map(r=>r.id)).size,rows.length);
+assert.ok(expired.every(r=>r.end<'2026-12-01'));assert.ok(available.every(r=>r.end>='2026-12-01'));
+console.log('PASS: China midnight, inclusive deadline, network/cache-age clock, monotonic time and offline fallback; '+completed.length+' completed / '+available.length+' available / '+expired.length+' expired unfinished');

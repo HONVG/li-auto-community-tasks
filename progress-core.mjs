@@ -1,10 +1,4 @@
 export const states={todo:'未完成',done:'已完成 · 待到账',received:'已到账',skip:'不参加'};
-export const normalizeCode=s=>String(s??'').replace(/[\s-]/g,'');
-export const validCode=s=>/^\d{40}$/.test(normalizeCode(s));
-export const formatCode=s=>normalizeCode(s).match(/.{1,5}/g)?.join(' ')??'';
-export function newCode(){
- let s='';while(s.length<40){for(const n of crypto.getRandomValues(new Uint8Array(64)))if(n<250&&s.length<40)s+=n%10;}return s;
-}
 export function validDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===s;}
 export function cleanTask(v,r){
  const x=v&&typeof v==='object'?v:{};
@@ -17,6 +11,8 @@ export function points(r,t){
  const base=t.tiers.reduce((n,k)=>n+(k?r[k]??0:0),0),extra=t.bonus?Math.max(0,...(r.extra??[])):0;
  return r.extraStackable?base+extra:Math.max(base,extra);
 }
+export function completedScore(r,tasks){const t=cleanTask(tasks[r.id],r);return t.status==='received'?t.receivedPoints??points(r,t):points(r,t);}
+export function compareCompleted(a,b,tasks){return a.end.localeCompare(b.end)||completedScore(b,tasks)-completedScore(a,tasks)||a.id.localeCompare(b.id);}
 export function addWorkdays(anchor,n,calendar){
  if(!validDate(anchor)||!Number.isInteger(n)||n<0||n>100)return null;
  const d=new Date(anchor+'T00:00:00Z');let left=n;
