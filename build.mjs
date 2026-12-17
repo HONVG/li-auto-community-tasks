@@ -16,6 +16,11 @@ export function organize(input){
   const text=(s,label)=>{if(typeof s!=='string'||!s.trim())throw Error('缺少'+label);return s.normalize('NFKC').trim();};
   try{
    const id=text(item.id,'文章编号'), name=text(item.name,'活动名称');
+   // Mixed clauses need editorial review so unrelated participation rules survive.
+   const descriptions=[item.rule,item.notes,item.sections,item.rewardDescription,item.extraRule].flat(Infinity);
+   const writingLimit=/(?:chatgpt|gpt|ai(?:gc)?|人工智能|大模型|机器)(?:工具|自动|辅助|进行|直接|参与|来|帮忙|完成)*代(?:写|笔)|(?:禁止|不得|严禁|不允许|不可|不能|拒绝|避免)[^。；!？]{0,24}(?:gpt|ai(?:gc)?|人工智能|大模型|机器)[^。；!？]{0,10}(?:撰写|生成正文|生成内容|生成文案|写作)|(?:gpt|ai|人工智能)生成(?:的)?(?:正文|内容|文案)[^。；!？]{0,16}(?:无效|违规|取消资格)/i;
+   if(descriptions.some(v=>typeof v==='string' && writingLimit.test(v.normalize('NFKC').replace(/\s+/g,''))))
+    throw Error('请从活动介绍中删去代写限制，保留同句其他要求');
    const registration=item.sourceKind==='registration';
    if(registration?!/^form-[A-Za-z0-9]{4,32}$/.test(id):!/^\d{5,18}$/.test(id))throw Error('活动编号格式无效');
    if(ids.has(id))throw Error('重复文章编号：'+id);
