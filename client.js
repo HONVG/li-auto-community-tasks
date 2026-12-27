@@ -30,6 +30,20 @@ function details(r){
  '</section><section><h3>'+(r.sourceKind==='registration'?'登记与活动规则':'登记与原公告')+'</h3><p>'+[a(reg,'站外作品登记',['lx.jinshuju.com','lx.jsjform.com']),a(r.topic,'理想社区话题',['li.auto']),a(r.url??'https://www.lixiang.com/community/detail/article/'+r.id+'.html',r.sourceKind==='registration'?'活动规则原页':'理想社区原公告',r.sourceKind==='registration'?['lx.jinshuju.com','lx.jsjform.com']:['www.lixiang.com'])].filter(Boolean).join('　')+'</p></section>';
 }
 const completed=id=>['done','received'].includes(window.ownerProgressSeed.tasks[id]?.status);
+// 广场已显示但尚未取得公告的活动，不参与积分计算。
+const previews=[
+ {name:'2026年度最爱用的OTA功能',end:'2026-12-31',points:300},
+ {name:'有理想一起造！',end:'2027-01-04',points:20}
+];
+const previewKey=s=>s.normalize('NFKC').replace(/^有奖话题\s*[|:]/,'').replace(/[!\s]/g,'').toLowerCase();
+const knownNames=new Set(data.map(r=>previewKey(r.name)));
+function showPreviews(){
+ const pending=previews.filter(r=>currentDay<=r.end&&!knownNames.has(previewKey(r.name)));
+ if(!pending.length)return;
+ q('#lx-list').insertAdjacentHTML('beforeend','<section aria-label="广场新活动" style="margin:12px 8px;padding-top:12px;border-top:1px solid var(--line);line-height:1.55;font-size:14px"><strong>广场新活动 · 规则待核实</strong>'+
+ pending.map(r=>'<div style="margin-top:10px">'+esc(r.name)+'<br><small>'+r.end+' 截止 · '+r.points+' 积分</small></div>').join('')+
+ '<p class="meta">均支持图文或视频。积分按小程序展示，参与条件请查看微信「有理想的活动」。</p></section>');
+}
 function render(){
  const importing=location.hash==='#/import',mine=location.hash==='#/my',current=target();
  if(mine)order='done';else if(location.hash==='#/highest')order='cap';else if(!current)order='end';
@@ -39,6 +53,7 @@ function render(){
  const row=current?data.find(x=>x.id===current):rr[0];
  root.dataset.reading=String(Boolean(current));q('.shell').hidden=importing||mine;q('#lx-import').hidden=!importing;q('#lx-url-btn').hidden=importing;q('#lx-navigation').hidden=importing;q('#lx-earned').hidden=false;
  q('#lx-list').innerHTML=rr.map(r=>'<button class="activity" data-id="'+esc(r.id)+'" aria-pressed="'+String(r.id===row?.id)+'"><span>'+esc(r.name)+'</span><small>'+esc(order==='end'?date(r.end).slice(5)+'（'+(r.rewardDescription?'实物或电卡':r.cap==null?'积分待核对':r.cap+'分')+'）':r.rewardDescription?'实物或电卡':r.cap==null?'待核对':r.cap+' 分')+'</small></button>').join('');
+ if(!doneMode)showPreviews();
  const expired=data.filter(r=>!completed(r.id)&&activityPhase(r,currentDay)==='expired').sort((a,b)=>b.end.localeCompare(a.end)||(b.cap??0)-(a.cap??0));
  q('#lx-expired').hidden=doneMode||!expired.length;
  q('#lx-expired-count').textContent=expired.length;
