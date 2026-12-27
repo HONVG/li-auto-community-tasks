@@ -19,31 +19,17 @@ function details(r){
  const ideas=r.sections?.length?r.sections.map(([t,v])=>'<h4>'+esc(t)+'</h4><p>'+esc(v)+'</p>').join(''):r.evidence?.length?'<ul>'+r.evidence.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul><p>查看原公告了解各方向的完整说明。</p>':'<p>具体创作方向见原公告。</p>';
  const special={'2667039':'使用前登录车机高德账号，并开启理想同学的专家模式。','2656308':'理想社区话题入口显示「我的电池体验报告」；站外按规则使用「我的电池体检报告」。'}[r.id];
  const tiers=[r.one&&'单平台 '+r.one+' 积分',r.four&&'四平台 '+r.four+' 积分'].filter(Boolean).join('；');
- const rewardNote=r.stack?'三个赛道可分别参加并累加，同一赛道两个档位不相加。':'单平台和四平台为不同档位，不相加。';
+ const rewardNote=r.id==='2717583'?'有效参与可得20积分，另设69个实物奖名额。同一用户不可重复获奖。':r.id==='form-NyoE66'?'广场展示奖励，单平台分值未公布。':r.stack?'三个赛道可分别参加并累加，同一赛道两个档位不相加。':'单平台和四平台为不同档位，不相加。';
  const extra=r.extra?.length?'<p class="points">万阅额外奖励：'+r.extra.map(n=>esc(n)+' 积分').join('、')+'</p><p>'+esc(r.extraRule??'以原公告具体门槛为准')+'</p>':'';
  const reward=r.rewardDescription?'<p>'+esc(r.rewardDescription)+'</p>':'<p>'+esc(r.stack?'每个赛道：':'')+esc(tiers)+'</p><p>'+esc(rewardNote)+'</p>'+extra;
  const phase=activityPhase(r,currentDay),phaseTag=phase==='expired'?'<span class="activity-phase expired">已截止</span>':phase==='upcoming'?'<span class="activity-phase upcoming">未开始</span>':'';
  const notes=(r.notes??[]).filter(n=>r.id!=='2667039'||!['同一用户不可重复获奖','要求本人原创','请在不影响驾驶安全'].some(text=>n.includes(text))).map(n=>'<li>'+esc(n)+'</li>').join('');
- return '<div class="summary"><div class="eyebrow hero-note">有奖话题 / 活动详情</div><h2>'+esc(r.name)+'</h2>'+phaseTag+'<span class="meta">活动时间 · '+esc(date(r.from))+' 至 '+esc(date(r.end))+'　·　</span>'+(r.cap?'<span class="points">最高 '+esc(r.cap)+' 积分</span>':r.rewardDescription?'<span class="points">实物或电卡奖励</span>':'')+'</div>'+
+ return '<div class="summary"><div class="eyebrow hero-note">有奖话题 / 活动详情</div><h2>'+esc(r.name)+'</h2>'+phaseTag+'<span class="meta">活动时间 · '+(r.firstSeenOnly?'截止 ':esc(date(r.from))+' 至 ')+esc(date(r.end))+'　·　</span>'+(r.cap?'<span class="points">最高 '+esc(r.cap)+' 积分</span>':r.rewardDescription?'<span class="points">实物或电卡奖励</span>':'')+'</div>'+
  '<section><h3>创作灵感</h3>'+ideas+'</section><section><h3>活动奖励</h3>'+reward+'</section>'+
  '<section><h3>活动要求</h3><p>'+esc(duration)+'</p><p><b>发布平台：</b>'+esc(platform)+'</p><p><b>关联话题：</b>'+esc(topics)+'</p>'+(special?'<p>'+esc(special)+'</p>':'')+(notes?'<ul>'+notes+'</ul>':'')+
  '</section><section><h3>'+(r.sourceKind==='registration'?'登记与活动规则':'登记与原公告')+'</h3><p>'+[a(reg,'站外作品登记',['lx.jinshuju.com','lx.jsjform.com']),a(r.topic,'理想社区话题',['li.auto']),a(r.url??'https://www.lixiang.com/community/detail/article/'+r.id+'.html',r.sourceKind==='registration'?'活动规则原页':'理想社区原公告',r.sourceKind==='registration'?['lx.jinshuju.com','lx.jsjform.com']:['www.lixiang.com'])].filter(Boolean).join('　')+'</p></section>';
 }
 const completed=id=>['done','received'].includes(window.ownerProgressSeed.tasks[id]?.status);
-// 广场已显示但尚未取得公告的活动，不参与积分计算。
-const previews=[
- {name:'2026年度最爱用的OTA功能',end:'2026-12-31',points:300},
- {name:'有理想一起造！',end:'2027-01-04',points:20}
-];
-const previewKey=s=>s.normalize('NFKC').replace(/^有奖话题\s*[|:]/,'').replace(/[!\s]/g,'').toLowerCase();
-const knownNames=new Set(data.map(r=>previewKey(r.name)));
-function showPreviews(){
- const pending=previews.filter(r=>currentDay<=r.end&&!knownNames.has(previewKey(r.name)));
- if(!pending.length)return;
- q('#lx-list').insertAdjacentHTML('beforeend','<section aria-label="广场新活动" style="margin:12px 8px;padding-top:12px;border-top:1px solid var(--line);line-height:1.55;font-size:14px"><strong>广场新活动 · 规则待核实</strong>'+
- pending.map(r=>'<div style="margin-top:10px">'+esc(r.name)+'<br><small>'+r.end+' 截止 · '+r.points+' 积分</small></div>').join('')+
- '<p class="meta">均支持图文或视频。积分按小程序展示，参与条件请查看微信「有理想的活动」。</p></section>');
-}
 function render(){
  const importing=location.hash==='#/import',mine=location.hash==='#/my',current=target();
  if(mine)order='done';else if(location.hash==='#/highest')order='cap';else if(!current)order='end';
@@ -53,7 +39,6 @@ function render(){
  const row=current?data.find(x=>x.id===current):rr[0];
  root.dataset.reading=String(Boolean(current));q('.shell').hidden=importing||mine;q('#lx-import').hidden=!importing;q('#lx-url-btn').hidden=importing;q('#lx-navigation').hidden=importing;q('#lx-earned').hidden=false;
  q('#lx-list').innerHTML=rr.map(r=>'<button class="activity" data-id="'+esc(r.id)+'" aria-pressed="'+String(r.id===row?.id)+'"><span>'+esc(r.name)+'</span><small>'+esc(order==='end'?date(r.end).slice(5)+'（'+(r.rewardDescription?'实物或电卡':r.cap==null?'积分待核对':r.cap+'分')+'）':r.rewardDescription?'实物或电卡':r.cap==null?'待核对':r.cap+' 分')+'</small></button>').join('');
- if(!doneMode)showPreviews();
  const expired=data.filter(r=>!completed(r.id)&&activityPhase(r,currentDay)==='expired').sort((a,b)=>b.end.localeCompare(a.end)||(b.cap??0)-(a.cap??0));
  q('#lx-expired').hidden=doneMode||!expired.length;
  q('#lx-expired-count').textContent=expired.length;
